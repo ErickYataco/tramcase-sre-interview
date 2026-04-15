@@ -1,0 +1,27 @@
+replicaCount: 2
+
+image:
+  tag: staging
+
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/document-processor-staging-irsa
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+config:
+  appEnv: staging
+  logLevel: info
+  s3BucketName: document-processor-staging-documents-123456789012
+  sqsQueueUrl: https://sqs.us-east-1.amazonaws.com/123456789012/document-processor-staging-jobs
+  awsRegion: us-east-1
+
+prometheusRule:
+  errorRateThreshold: 50
+  queueDepthThreshold: 10000

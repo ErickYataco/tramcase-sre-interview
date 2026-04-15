@@ -1,0 +1,47 @@
+{{- if .Values.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "document-processor.fullname" . }}
+  namespace: {{ .Values.prometheusRule.namespace }}
+  labels:
+    {{- include "document-processor.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: {{ include "document-processor.fullname" . }}.rules
+      rules:
+        - alert: DocumentProcessorHighErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{job="document-processor",status=~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total{job="document-processor"}[5m]))
+            ) * 100 > {{ .Values.prometheusRule.errorRateThreshold }}
+          for: 5m
+          labels:
+            severity: warning
+            service: document-processor
+          annotations:
+            summary: document-processor error rate is too high
+            description: Error rate exceeded {{ .Values.prometheusRule.errorRateThreshold }}% for 5 minutes.
+
+        - alert: DocumentProcessorQueueDepthHigh
+          expr: aws_sqs_approximate_number_of_messages_visible_average{queue_name=~".*document-processor.*"} > {{ .Values.prometheusRule.queueDepthThreshold }}
+          for: 10m
+          labels:
+            severity: critical
+            service: document-processor
+          annotations:
+            summary: document-processor queue depth is too high
+            description: Queue depth exceeded {{ .Values.prometheusRule.queueDepthThreshold }} messages for 10 minutes.
+
+        - alert: DocumentProcessorPodRestartsHigh
+          expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}",container="document-processor"}[15m]) > {{ .Values.prometheusRule.podRestartThreshold }}
+          for: 0m
+          labels:
+            severity: warning
+            service: document-processor
+          annotations:
+            summary: document-processor pods are restarting too frequently
+            description: Pod restarts exceeded {{ .Values.prometheusRule.podRestartThreshold }} in 15 minutes.
+{{- end }}
