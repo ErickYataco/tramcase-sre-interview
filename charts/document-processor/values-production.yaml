@@ -1,0 +1,31 @@
+replicaCount: 4
+
+image:
+  tag: production
+
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/document-processor-production-irsa
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+config:
+  appEnv: production
+  logLevel: warn
+  s3BucketName: document-processor-production-documents-123456789012
+  sqsQueueUrl: https://sqs.us-east-1.amazonaws.com/123456789012/document-processor-production-jobs
+  awsRegion: us-east-1
+
+autoscaling:
+  minReplicas: 4
+  maxReplicas: 10
+
+prometheusRule:
+  errorRateThreshold: 3
+  queueDepthThreshold: 500

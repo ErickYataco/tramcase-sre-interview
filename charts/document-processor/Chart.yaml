@@ -1,0 +1,6 @@
+apiVersion: v2
+name: document-processor
+description: Helm chart for the document-processor service
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

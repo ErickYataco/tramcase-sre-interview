@@ -1,0 +1,96 @@
+nameOverride: ""
+fullnameOverride: ""
+
+replicaCount: 2
+
+image:
+  repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/document-processor
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+  metricsPort: 8080
+
+serviceAccount:
+  create: true
+  name: document-processor
+  annotations:
+    eks.amazonaws.com/role-arn: ""
+
+podAnnotations: {}
+podLabels: {}
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  readiness:
+    path: /readyz
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  liveness:
+    path: /healthz
+    initialDelaySeconds: 15
+    periodSeconds: 20
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  scaleDownStabilizationWindowSeconds: 300
+
+pdb:
+  minAvailable: 1
+
+config:
+  appEnv: staging
+  logLevel: info
+  s3BucketName: ""
+  sqsQueueUrl: ""
+  awsRegion: us-east-1
+  documentPrefix: documents/
+
+secrets:
+  existingSecretName: document-processor
+  keys:
+    dbUrl: DATABASE_URL
+    apiKey: API_KEY
+
+serviceMonitor:
+  enabled: true
+  namespace: monitoring
+  interval: 30s
+  path: /metrics
+
+prometheusRule:
+  enabled: true
+  namespace: monitoring
+  errorRateThreshold: 5
+  queueDepthThreshold: 1000
+  podRestartThreshold: 3
+
+extraEnv: []
+nodeSelector: {}
+tolerations: []
+affinity: {}
